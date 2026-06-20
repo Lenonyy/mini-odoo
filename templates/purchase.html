@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Odoo | Purchase Orders</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Mini Odoo</h2>
+        <a href="/" class="nav-link">📊 Dashboard</a>
+        <a href="/sales" class="nav-link">🛍️ Sales</a>
+        <a href="/purchase" class="nav-link active">📦 Purchase</a>
+        <a href="/crm" class="nav-link ">🎯 CRM Pipeline</a>
+        <a href="/customers" class="nav-link">👥 Customers</a>
+        <a href="/inventory" class="nav-link">🏭 Inventory</a>
+        
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar-sales">
+            <div class="user-profile" id="userProfileBtn" style="position: relative; cursor: pointer;">
+                <div class="avatar">A</div>
+                <span style="user-select: none;">{{ current_user }} ⌵</span>
+                
+                <div id="profileDropdown" class="profile-dropdown">
+                    <a href="/logout"> Çıkış Yap</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Üst Başlık ve Filtre Alanı -->
+        <div class="page-header" style="position: relative; display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 45px;">
+            
+            <div class="search-filter-area" style="display: flex; flex-wrap: wrap; align-items: center; gap: 15px; flex: 1;">
+                <!-- Arama Kutusu -->
+                <div class="search-box" style="position: relative; width: 260px;">
+                    <input type="text" id="globalSearch" placeholder="Search POs..."
+                           style="width: 100%; padding: 12px 12px 12px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; outline: none;">
+                </div>
+
+                <!-- Durum Filtreleri -->
+                <div class="filter-group" style="display: flex; gap: 5px; border-left: 1px solid #e2e8f0; padding-left: 15px;">
+                    <span class="filter-label" style="font-size: 12px; color: #64748b; margin-right: 5px; align-self: center;">Filters</span>
+                    <button class="filter-btn active" data-filter="all" onclick="filterPurchase('all', this)">All</button>
+                    <button class="filter-btn" data-filter="confirmed" onclick="filterPurchase('confirmed', this)">Confirmed</button>
+                    <button class="filter-btn" data-filter="draft" onclick="filterPurchase('draft', this)">Draft</button>
+                    <button class="filter-btn" data-filter="cancelled" onclick="filterPurchase('cancelled', this)">Cancelled</button>
+                </div>
+
+                <!-- Tarih Aralığı -->
+                <div class="filter-group" style="display: flex; align-items: center; gap: 8px; border-left: 1px solid #e2e8f0; padding-left: 15px;">
+                    <span class="filter-label" style="font-size: 12px; color: #64748b;">Date Range</span>
+                    <input type="date" id="startDate" class="date-input" style="padding: 5px; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 12px;">
+                    <span style="color: #94a3b8; font-size: 12px;">to</span>
+                    <input type="date" id="endDate" class="date-input" style="padding: 5px; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 12px;">
+                    <button id="clearDate" onclick="clearDateFilter()" style="background: none; border: none; cursor: pointer; color: #ef4444; font-size: 12px;">✖ Clear</button>
+                </div>
+
+                <!-- Orijinal Group By Alanı -->
+                <div class="filter-group" style="display: flex; align-items: center; gap: 10px; border-left: 1px solid #e2e8f0; padding-left: 15px;">
+                    <span class="filter-label" style="font-size: 12px; color: #64748b;">Group By:</span>
+                    <select id="groupBySelect" onchange="groupBy(this.value)" style="padding: 5px; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                        <option value="none">None</option>
+                        <option value="vendor">👤 Vendor</option>
+                        <option value="date">📅 Order Date</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Yeni Satın Alma Butonu -->
+            <div style="display: flex; align-items: center; z-index: 101; position: relative;">
+                <button onclick="addNewPurchase()" style="background: var(--odoo-purple); color: white; padding: 12px 25px; border-radius: 10px; border: none; cursor: pointer; font-weight: 600; white-space: nowrap;">
+                    + NEW PURCHASE
+                </button>
+            </div>
+
+            <!-- SAĞ TARAFA SABİTLENMİŞ, FİLTRELERİ KAPATMAYAN KİBAR BİLDİRİM BARI -->
+            <div id="selectionNotificationBar" style="display: none; position: absolute; top: 50%; right: 200px; transform: translateY(-50%); width: auto; height: auto; align-items: center; justify-content: center; gap: 15px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 14px 6px 18px; border-radius: 30px; z-index: 100; box-sizing: border-box; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                <!-- Sol Kısım: Küçük Seçilen Kutu Sayacı -->
+                <div style="display: flex; align-items: center; gap: 8px; color: #475569; font-weight: 600; font-size: 13px; white-space: nowrap;">
+                    <span id="selectedCountBadge" style="background: #e2e8f0; color: #334155; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1px solid #cbd5e1;">
+                        0
+                    </span>
+                    <span>seçildi</span>
+                </div>
+                
+                <!-- Sağ Kısım: Küçük ve Kibar İşlem Butonları -->
+                <div style="display: flex; align-items: center; gap: 8px; white-space: nowrap;">
+                    <button id="batchConfirmBtn" onclick="batchConfirmPurchases()" style="background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 12px; border: none;">
+                        ✓ BATCH CONFIRM
+                    </button>
+                    <button id="excelBtn" onclick="exportSelectedToExcel()" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 12px; border: none;">
+                        📊 EXCEL
+                    </button>
+                    
+                    <!-- Bölücü İnce Çizgi -->
+                    <span style="width: 1px; height: 16px; background: #cbd5e1; margin: 0 2px;"></span>
+                    
+                    <!-- İptal Etme Çarpı Butonu -->
+                    <button onclick="clearAllSelections()" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 14px; font-weight: bold; padding: 4px; display: flex; align-items: center; justify-content: center; transition: color 0.2s;" title="Seçimleri Temizle" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#94a3b8'">
+                        ✕
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Satın Alma Sipariş Tablosu -->
+        <div class="dashboard-body">
+            <div class="card" style="padding: 0; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+                <table style="width: 100%; border-collapse: collapse; background: white;">
+                    <thead>
+                        <tr style="background: #f8fafc; cursor: pointer;">
+                            <th style="padding: 18px 15px; width: 5%; text-align: center;">
+                                <input type="checkbox" id="selectAllCheckbox" onclick="toggleAllCheckboxes(this)" style="cursor: pointer;">
+                            </th>
+                            <th style="padding: 18px 25px; width: 15%; text-align: left;">PO Reference</th>
+                            <th style="width: 15%; text-align: left;">Order Date</th>
+                            <th style="width: 30%; text-align: left;">Vendor</th>
+                            <th style="width: 15%; text-align: left;">Total Amount</th>
+                            <th style="width: 10%; text-align: left;">Status</th>
+                            <th style="padding: 18px 25px; text-align: center; width: 10%;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="purchaseTableBody">
+                        {% for p in purchases %}
+                            <tr class="row-{{ p.status.lower() }}" 
+                                data-id="{{ p.id }}" 
+                                data-name="{{ p.name }}" 
+                                data-vendor="{{ p.vendor_name }}" 
+                                data-date="{{ p.order_date }}" 
+                                data-amount="{{ p.total_amount }}" 
+                                data-status="{{ p.status.lower() }}"
+                            
+                                data-email="{{ p.vendor_email or 'info@' ~ p.vendor_name.lower().replace(' ', '') ~ '.com' }}"
+                                data-phone="{{ p.vendor_phone or '+32 2 555 7850' }}"
+                                onclick="openPurchaseDetails(this)" 
+                                style="cursor: pointer; transition: background-color 0.3s; {% if p.status.lower() == 'cancelled' %} opacity: 0.6; background-color: #f8fafc; {% endif %}">
+                                
+                                <td style="text-align: center; padding: 15px 15px;" onclick="event.stopPropagation();">
+                                    <input type="checkbox" class="row-checkbox" value="{{ p.id }}" data-status="{{ p.status.lower() }}" onchange="updateBatchConfirmButton()" style="cursor: pointer;">
+                                </td>
+                                
+                                <td style="padding: 15px 25px; font-weight: 700; color: var(--odoo-purple);">{{ p.name }}</td>
+                                <td data-date="{{ p.order_date.strftime('%Y-%m-%d') }}">
+                                    {{ p.order_date.strftime('%Y-%m-%d') }}
+                                </td>
+                                <td>{{ p.vendor_name }}</td>
+                                <td style="font-weight: 700;">£ {{ "{:,.2f}".format(p.total_amount) }}</td>
+
+                                <td style="text-align: left;">
+                                    {% if p.status.lower() == 'confirmed' %}
+                                        <span class="badge" style="background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0;">● Confirmed</span>
+                                    {% elif p.status.lower() == 'cancelled' %}
+                                        <span class="badge" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca;">● Cancelled</span>
+                                    {% else %}
+                                        <span class="badge" style="background-color: #fef9c3; color: #854d0e; border: 1px solid #fef08a;">● Draft</span>
+                                    {% endif %}
+                                </td>
+
+                                <td style="text-align: center;" onclick="event.stopPropagation();">
+                                    <div class="action-buttons">
+                                        {% if p.status.lower() == 'draft' %}
+                                            <button onclick="confirmPurchase('{{ p.id }}')" class="btn-action btn-check" title="Confirm">✓</button>
+                                            <button onclick="cancelPurchase('{{ p.id }}')" class="btn-action btn-mini-cancel" title="Cancel">✕</button>
+                                        {% elif p.status.lower() == 'confirmed' %}
+                                            <button onclick="cancelPurchase('{{ p.id }}')" class="btn-action btn-mini-cancel" title="Cancel">✕</button>
+                                        {% else %}
+                                            <span class="lock-icon" title="İşlem Kilitli">🔒</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="pagination-wrapper">
+                    {% if page > 1 %}
+                        <a href="/purchase?page={{ page - 1 }}" class="pagination-btn">← Prev</a>
+                    {% else %}
+                        <button class="pagination-btn" disabled>← Prev</button>
+                    {% endif %}
+
+                    <span id="pageInfo">Page {{ page }} of {{ total_pages }}</span>
+
+                    {% if page < total_pages %}
+                        <a href="/purchase?page={{ page + 1 }}" class="pagination-btn">Next →</a>
+                    {% else %}
+                        <button class="pagination-btn" disabled>Next →</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yeni Satın Alma Siparişi Modalı -->
+    <div id="newPurchaseModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: white; width: 450px; border-radius: 12px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+            <h3 style="color: #714B67; margin-top: 0;">New Purchase Order</h3>
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:bold; color:#64748b; margin-bottom:5px;">VENDOR NAME</label>
+                    <input type="text" id="modalVendor" placeholder="Enter vendor name..." style="width: 100%; padding: 10px; border: 1px solid #714B67; border-radius: 8px; box-sizing: border-box; outline: none;">
+                </div>
+
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:bold; color:#64748b; margin-bottom:5px;">PRODUCT</label>
+                    <select id="productSelect" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: bold;"></select>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="display:block; font-size:11px; font-weight:bold; color:#64748b; margin-bottom:5px;">UNIT PRICE (£)</label>
+                        <input type="number" id="modalPrice" value="0.00" step="0.01" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="display:block; font-size:11px; font-weight:bold; color:#64748b; margin-bottom:5px;">QUANTITY</label>
+                        <input type="number" id="modalQty" value="1" min="1" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box;">
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button onclick="document.getElementById('newPurchaseModal').style.display='none'" style="flex: 1; padding: 12px; background: #f1f5f9; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Cancel</button>
+                <button onclick="saveNewPurchase()" style="flex: 1; padding: 12px; background: #714B67; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Confirm Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yan Detay Paneli -->
+    <div id="sidePanel" class="side-panel">
+        <div class="side-panel-content">
+            <div class="side-panel-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="margin: 0; color: var(--odoo-purple); font-size: 20px;">Order Details</h2>
+                <button onclick="closePanel()" class="close-btn" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b;">&times;</button>
+            </div>
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 15px 0;">
+            <div id="panelBody" class="side-panel-body"></div>
+        </div>
+    </div>
+
+    <div id="overlay" class="overlay" onclick="closePanel()"></div>
+    
+    <script src="{{ url_for('static', filename='js/purchase.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Odoo | CRM Pipeline</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .stage-filter-btn {
+            padding: 6px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            background: white;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .stage-filter-btn:hover { border-color: #714B67; color: #714B67; }
+        .active-stage-btn { background: #714B67 !important; color: white !important; border-color: #714B67 !important; }
+
+        .sort-btn {
+            margin-left: auto;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            color: #94a3b8;
+            padding: 0 2px;
+            transition: color 0.15s;
+            line-height: 1;
+        }
+        .sort-btn:hover { color: #714B67; }
+        .sort-btn.asc  { color: #714B67; }
+        .sort-btn.desc { color: #714B67; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Mini Odoo</h2>
+        <a href="/" class="nav-link">📊 Dashboard</a>
+        <a href="/sales" class="nav-link">🛍️ Sales</a>
+        <a href="/purchase" class="nav-link">📦 Purchase</a>
+        <a href="/crm" class="nav-link active">🎯 CRM Pipeline</a>
+        <a href="/customers" class="nav-link">👥 Customers</a>
+        <a href="/inventory" class="nav-link ">🏭 Inventory</a>
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar-sales">
+            <div class="user-profile" id="userProfileBtn" style="position: relative; cursor: pointer;">
+                <div class="avatar">A</div>
+                <span style="user-select: none;">{{ current_user }} ⌵</span>
+                
+                <div id="profileDropdown" class="profile-dropdown">
+                    <a href="/logout"> Log Out</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap:wrap; gap:10px;">
+            <!-- Sol: Arama + Aşama Filtre Butonları -->
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <div style="position:relative;">
+                    <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:14px;">🔍</span>
+                    <input type="text" id="searchInput" oninput="filterLeads(this.value)"
+                           placeholder="Search name or company..."
+                           style="padding:10px 10px 10px 32px; border:1px solid #e2e8f0; border-radius:8px;
+                                  font-size:13px; width:200px; outline:none; color:#334155; transition: border 0.2s;"
+                           onfocus="this.style.borderColor='#714B67'"
+                           onblur="this.style.borderColor='#e2e8f0'">
+                </div>
+                <button onclick="filterByStage('all')"         id="stageBtn-all"         class="stage-filter-btn active-stage-btn">All</button>
+                <button onclick="filterByStage('new')"         id="stageBtn-new"         class="stage-filter-btn">🔵 New</button>
+                <button onclick="filterByStage('qualified')"   id="stageBtn-qualified"   class="stage-filter-btn">🟡 Qualified</button>
+                <button onclick="filterByStage('proposition')" id="stageBtn-proposition" class="stage-filter-btn">🔷 Proposal</button>
+                <button onclick="filterByStage('won')"         id="stageBtn-won"         class="stage-filter-btn">🟢 Won</button>
+                <button onclick="filterByStage('lost')"        id="stageBtn-lost"        class="stage-filter-btn">🔴 Lost</button>
+            </div>
+            <!-- Sağ: Yeni Fırsat Ekle -->
+            <button onclick="openNewLeadModal()" style="background: #714B67; color: white; padding: 10px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer;">
+                + Add New Opportunity
+            </button>
+        </div>
+
+        <div class="kanban-board">
+            <div class="kanban-column" id="col-new" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'new')">
+                <div class="column-header">New Lead <span class="badge" id="badge-new">0</span><button onclick="sortColumn('new')" class="sort-btn" id="sort-new" title="Sort by value">↕</button></div>
+                <div class="kanban-cards" id="cards-new"></div>
+            </div>
+            <div class="kanban-column" id="col-qualified" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'qualified')">
+                <div class="column-header">In Negotiation <span class="badge" id="badge-qualified">0</span><button onclick="sortColumn('qualified')" class="sort-btn" id="sort-qualified" title="Değere göre sırala">↕</button></div>
+                <div class="kanban-cards" id="cards-qualified"></div>
+            </div>
+            <div class="kanban-column" id="col-proposition" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'proposition')">
+                <div class="column-header">Proposal Sent <span class="badge" id="badge-proposition">0</span><button onclick="sortColumn('proposition')" class="sort-btn" id="sort-proposition" title="Değere göre sırala">↕</button></div>
+                <div class="kanban-cards" id="cards-proposition"></div>
+            </div>
+            <div class="kanban-column" id="col-won" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'won')">
+                <div class="column-header">🎉 Won <span class="badge" id="badge-won">0</span><button onclick="sortColumn('won')" class="sort-btn" id="sort-won" title="Değere göre sırala">↕</button></div>
+                <div class="kanban-cards" id="cards-won"></div>
+            </div>
+            <div class="kanban-column" id="col-lost" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event, 'lost')">
+                <div class="column-header">❌ Lost <span class="badge" id="badge-lost">0</span><button onclick="sortColumn('lost')" class="sort-btn" id="sort-lost" title="Değere göre sırala">↕</button></div>
+                <div class="kanban-cards" id="cards-lost"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="newLeadModal" style="display:none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:1100;">
+        <div style="background: white; padding: 25px; border-radius: 12px; width: 450px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+            <h3 style="margin-top: 0; color: #714B67;">New Lead Opportunity</h3>
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin-bottom: 15px;">
+            
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px; color:#475569;">CONTACT PERSON *</label>
+                <input type="text" id="formName" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px; color:#475569;">COMPANY NAME</label>
+                <input type="text" id="formCompany" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom: 12px; display: flex; gap: 10px;">
+                <div style="flex:1;">
+                    <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px; color:#475569;">EMAIL</label>
+                    <input type="email" id="formEmail" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing: border-box;">
+                </div>
+                <div style="flex:1;">
+                    <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px; color:#475569;">PHONE</label>
+                    <input type="text" id="formPhone" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing: border-box;">
+                </div>
+            </div>
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px; color:#475569;">ESTIMATED VALUE (£)</label>
+                <input type="number" id="formValue" value="0.00" step="0.01" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px; color:#475569;"> NOTES</label>
+                <textarea id="formNotes" rows="3" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; box-sizing: border-box; resize: none;"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button onclick="closeNewLeadModal()" style="padding: 10px 15px; background: #f1f5f9; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Cancel</button>
+                <button onclick="saveNewLead()" style="padding: 10px 20px; background: #714B67; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Save Opportunity</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sideOverlay" class="overlay" onclick="closeSidePanel()"></div>
+    <div id="crmSidePanel" class="side-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h2 id="panelTitle" style="margin: 0; color: #714B67; font-size: 20px;">Opportunity Details</h2>
+            <button onclick="closeSidePanel()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin-bottom: 20px;">
+
+        <div id="panelDetailsContent" style="font-size: 14px; color: #334155; line-height: 1.6;">
+            </div>
+
+        <div id="panelActions" style="margin-top: 30px;">
+            </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/crm.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

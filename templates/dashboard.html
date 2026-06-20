@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Odoo | Analytics Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js" charset="utf-8"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Mini Odoo</h2>
+        <a href="/" class="nav-link active">📊 Dashboard</a>
+        <a href="/sales" class="nav-link">🛍️ Sales</a>
+        <a href="/purchase" class="nav-link ">📦 Purchase</a>
+        <a href="/crm" class="nav-link ">🎯 CRM Pipeline</a>
+        <a href="/customers" class="nav-link">👥 Customers</a>
+        <a href="/inventory" class="nav-link">🏭 Inventory</a>
+
+    </div>
+
+
+
+    
+
+    <div class="main-content">
+        <div class="top-bar">
+            <div class="search-container">
+                <span>🔍</span>
+                <input type="text" placeholder="Search...">
+            </div>
+            
+            <div class="user-profile" id="userProfileBtn" style="position: relative; cursor: pointer;">
+                <div class="avatar">A</div>
+                <span style="user-select: none;">{{ current_user }} ⌵</span>
+                
+                <div id="profileDropdown" class="profile-dropdown">
+                    <a href="/logout"> Çıkış Yap</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-header">
+            <h1>Analytics Dashboard</h1>
+        </div>
+
+        <div class="dashboard-body">
+            <div class="kpi-container">
+                <div class="kpi-card card"><h3>Total Revenue</h3><p>£ {{ total_sales }}</p></div>
+                <a href="/sales" style="text-decoration: none; color: inherit; flex: 1;">
+                    <div class="kpi-card card" style="cursor: pointer; transition: 0.3s;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                    <h3>Orders</h3>
+                    <p>{{ order_count }}</p>
+                    </div>
+                </a>
+                <div class="kpi-card card" style="border-top-color: #3b82f6;"><h3>Avg. Order Value</h3><p>£ {{ avg_order_value }}</p></div>
+                <div class="kpi-card card"><h3>Customers</h3><p>{{ customer_count }}</p></div>
+                <div class="kpi-card card" style="border-top-color: #10b981;"><h3>AI Prediction</h3><p>£ {{ prediction }}</p></div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-card card">
+                    <h3 style="color:var(--odoo-purple); margin:0 0 10px 0;">📈 Monthly Sales Trend</h3>
+                    <div id="line_chart" style="flex-grow:1;"></div>
+                </div>
+                <div class="chart-card card">
+                    <h3 style="color:var(--odoo-purple); margin:0 0 10px 0;">🌍 Customer Distribution</h3>
+                    <div id="chart" style="flex-grow:1;"></div>
+                </div>
+            </div>
+
+            <div class="tables-row">
+                <div class="table-card card" style="flex: 1.5;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3>🕒 Recent Transactions</h3>
+                        <a href="/sales" style="text-decoration: none; color: #714B67; font-weight: 700; font-size: 0.85em;">
+                                View All &#10132;
+                        </a>
+                    </div>
+                    <div style="overflow-y:auto; flex-grow:1;">
+                        <table>
+                            <thead><tr><th>Date</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
+                            <tbody>
+                                {% for sale in recent_sales %}
+                                <tr>
+                                    <td style="color:#888;">{{ sale.order_date.strftime('%Y-%m-%d') }}</td>
+                                    <td><b>{{ sale.customer }}</b></td>
+                                    <td>£ {{ "{:,.2f}".format(sale.total_amount) }}</td>
+                                    <td><span class="status-pill">Paid</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="table-card card" style="flex: 1;">
+                    <h3 style="color:var(--odoo-purple); margin:0 0 10px 0;">🔥 Top Products</h3>
+                    <div style="overflow-y:auto; flex-grow:1;">
+                        <table>
+                            <thead><tr><th>Product</th><th style="text-align:right;">Qty</th></tr></thead>
+                            <tbody>
+                                {% for product in top_products %}
+                                <tr>
+                                    <td>{{ product.product_name[:20] }}...</td>
+                                    <td style="text-align:right;"><b style="color:var(--odoo-purple);">{{ product.total_qty | int }}</b></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const config = {responsive: true, displayModeBar: false};
+        Plotly.newPlot('chart', {{ graphJSON | safe }}.data, {{ graphJSON | safe }}.layout, config);
+        Plotly.newPlot('line_chart', {{ graphLineJSON | safe }}.data, {{ graphLineJSON | safe }}.layout, config);
+
+    </script>
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Odoo | Inventory</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Mini Odoo</h2>
+        <a href="/" class="nav-link">📊 Dashboard</a>
+        <a href="/sales" class="nav-link">🛍️ Sales</a>
+        <a href="/purchase" class="nav-link">📦 Purchase</a>
+        <a href="/crm" class="nav-link">🎯 CRM Pipeline</a>
+        <a href="/customers" class="nav-link">👥 Customers</a>
+        <a href="/inventory" class="nav-link active">🏭 Inventory</a>
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar-sales">
+            <div class="user-profile" id="userProfileBtn" style="position: relative; cursor: pointer;">
+                <div class="avatar">A</div>
+                <span style="user-select: none;">{{ current_user }} ⌵</span>
+                
+                <div id="profileDropdown" class="profile-dropdown">
+                    <a href="/logout"> Çıkış Yap</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-cards">
+            <div class="summary-grid">
+                <div class="card">
+                    <h3>Total Products</h3>
+                    <p id="smTotalProducts">0</p>
+                </div>
+                <div class="card">
+                    <h3>Stock Value</h3>
+                    <p id="smTotalValue">£ 0.00</p>
+                </div>
+                <div class="card">
+                    <h3>Critical Stock</h3>
+                    <p id="smCriticalStock" style="color: #a16207;">0</p>
+                </div>
+                <div class="card">
+                    <h3>Out of Stock</h3>
+                    <p id="smOutOfStock" style="color: #b91c1c;">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-header" style="padding: 10px 30px; display: flex; gap: 15px; align-items: center; background: transparent;">
+    
+            <input type="text" id="invSearch" placeholder="Search product name and Item code..." 
+                style="padding: 11px 15px; border: 1px solid #cbd5e1; border-radius: 8px; width: 320px;" 
+                oninput="loadProducts()">
+
+            <div class="filter-group" style="display: flex; gap: 8px; align-items: center;">
+                <button class="filter-btn active" onclick="setFilter('all', this)" style="padding: 8px 18px; border-radius: 50px; border: none; background: #714B67; color: white; font-weight: 600; font-size: 13px; cursor: pointer;">All</button>
+                
+                <button class="filter-btn" onclick="setFilter('instock', this)" style="padding: 8px 18px; border-radius: 50px; border: 1.5px solid #e2e8f0; background: white; color: #475569; font-weight: 500; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 7px;">
+                    <span style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block; flex-shrink: 0;"></span> In Stock
+                </button>
+
+                <button class="filter-btn" onclick="setFilter('low', this)" style="padding: 8px 18px; border-radius: 50px; border: 1.5px solid #e2e8f0; background: white; color: #475569; font-weight: 500; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 7px;">
+                    <span style="width: 10px; height: 10px; border-radius: 50%; background: #eab308; display: inline-block; flex-shrink: 0;"></span> Low Stock
+                </button>
+
+                <button class="filter-btn" onclick="setFilter('outofstock', this)" style="padding: 8px 18px; border-radius: 50px; border: 1.5px solid #e2e8f0; background: white; color: #475569; font-weight: 500; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 7px;">
+                    <span style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block; flex-shrink: 0;"></span> Out of Stock
+                </button>
+            </div>
+        </div>
+
+        <div style="padding: 10px 30px 30px 30px;">
+            <table class="sales-table" style="width: 100%; background: white; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.04); border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f8fafc; text-align: left; border-bottom: 2px solid #e2e8f0;">
+                        <th style="padding: 16px 20px; cursor: pointer; user-select: none; color: #475569; font-weight: 600;" onclick="handleSort('name')">Product Name <span id="sort-icon-name" class="sort-span">↕</span></th>
+                        <th style="cursor: pointer; user-select: none; color: #475569; font-weight: 600;" onclick="handleSort('default_code')">Item Code (SKU) <span id="sort-icon-default_code" class="sort-span">↕</span></th>
+                        <th style="cursor: pointer; user-select: none; color: #475569; font-weight: 600;" onclick="handleSort('price')">Price <span id="sort-icon-price" class="sort-span">↕</span></th>
+                        <th style="cursor: pointer; user-select: none; color: #475569; font-weight: 600;" onclick="handleSort('stock_qty')">Qty on Hand <span id="sort-icon-stock_qty" class="sort-span">↕</span></th>
+                        <th style="cursor: pointer; user-select: none; color: #475569; font-weight: 600;" onclick="handleSort('total_value')">Total Value <span id="sort-icon-total_value" class="sort-span">↕</span></th>
+                        <th style="user-select: none; color: #475569; font-weight: 600;">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryTableBody">
+                    </tbody>
+                    
+            </table>
+            <div id="paginationControls" style="display: flex; justify-content: center; align-items: center; gap: 10px; padding: 20px; background: white;">
+                <button onclick="changePage(-1)" style="padding: 8px 16px; border: 1px solid #cbd5e1; border-radius: 50px; background: white; cursor: pointer; font-size: 13px; color: #475569;">← Prev</button>
+                <span id="pageIndicator" style="font-weight: 700; color: #714B67; font-size: 14px;">Sayfa 1 / 1 (0 kayıt)</span>
+                <button onclick="changePage(1)" style="padding: 8px 16px; border: 1px solid #1e293b; border-radius: 50px; background: white; cursor: pointer; font-size: 13px; font-weight: 600; color: #1e293b;">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sidePanel" class="side-panel">
+        <div style="padding: 30px; box-sizing: border-box;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <h2 id="panelProductName" style="margin: 0; color: #714B67; font-size: 20px; font-weight: 700; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Product Detail</h2>
+                <button onclick="closePanel()" style="background: none; border: none; font-size: 28px; cursor: pointer; color: #94a3b8; line-height: 1;">&times;</button>
+            </div>
+            
+            <div style="background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 25px;">
+                <p style="margin: 0 0 10px 0; font-size: 14px; color: #475569;"><strong>Item Code (SKU):</strong> <span id="panelSKU" style="color: #1e293b; margin-left: 5px;">-</span></p>
+                <p style="margin: 0 0 10px 0; font-size: 14px; color: #475569;"><strong>Unit Price:</strong> <span id="panelPrice" style="color: #1e293b; margin-left: 5px;">£ 0.00</span></p>
+                <p style="margin: 0; font-size: 14px; color: #475569;"><strong>On Hand Stock:</strong> <span id="panelStock" style="font-weight: 700; font-size: 16px; color: #714B67; margin-left: 5px;">0</span></p>
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;">
+            
+            <h3 style="color: #475569; font-size: 14px; font-weight: 600; margin-top: 0; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Update Stock (Manual)</h3>
+            
+            <div style="display: flex; gap: 12px; margin-bottom: 15px;">
+                <select id="updateMode" style="padding: 11px; border: 1px solid #cbd5e1; border-radius: 8px; flex: 1; font-size: 14px; background: white; cursor: pointer;">
+                    <option value="IN">Stock IN (+)</option>
+                    <option value="OUT">Stock OUT (-)</option>
+                </select>
+                <input type="number" id="updateQty" value="1" min="1" step="any" style="padding: 11px; border: 1px solid #cbd5e1; border-radius: 8px; width: 95px; font-size: 14px; text-align: center; box-sizing: border-box;">
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <input type="text" id="updateRef" placeholder="Reference / Adjustment Reason" style="padding: 11px 15px; border: 1px solid #cbd5e1; border-radius: 8px; width: 100%; font-size: 14px; box-sizing: border-box;">
+            </div>
+            
+            <button onclick="submitStockUpdate()" style="width: 100%; padding: 13px; background: #714B67; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; transition: background 0.2s;">Apply Stock Update</button>
+
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;">
+
+            <h3 style="color: #475569; font-size: 14px; font-weight: 600; margin-top: 0; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Stock Movement History</h3>
+            <div class="history-list" id="panelHistory">
+                </div>
+        </div>
+    </div>
+
+    <div id="overlay" class="overlay" onclick="closePanel()"></div>
+
+    <script src="{{ url_for('static', filename='js/inventory.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

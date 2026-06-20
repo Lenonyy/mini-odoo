@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Invoice Details</title>
+    <style>
+        body { font-family: sans-serif; padding: 40px; background: #f8fafc; }
+        .invoice-card { background: white; max-width: 600px; margin: auto; padding: 30px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #0284c7; }
+        .info { margin: 20px 0; line-height: 1.8; }
+        .btn { display: inline-block; padding: 10px 20px; background: #64748b; color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="invoice-card">
+        <h1>Invoice Details</h1>
+        <div class="info">
+            {% if invoice is mapping %}
+                {# Sales tarafından dict olarak geliyor #}
+                <p><strong>Invoice Number:</strong> {{ invoice.invoice_number }}</p>
+                <p><strong>Total Amount:</strong> {{ "%.2f"|format(invoice.amount) }} £</p>
+                <p><strong>Date:</strong> {{ invoice.created_at }}</p>
+                {% if invoice.customer_name %}<p><strong>Customer:</strong> {{ invoice.customer_name }}</p>{% endif %}
+                {% if invoice.order_ref %}<p><strong>Order Ref:</strong> {{ invoice.order_ref }}</p>{% endif %}
+                <p><strong>Status:</strong> {{ invoice.status | capitalize }}</p>
+            {% else %}
+                {# Purchase tarafından tuple olarak geliyor #}
+                <p><strong>Invoice Number:</strong> {{ invoice[0] }}</p>
+                <p><strong>Total Amount:</strong> {{ invoice[1] }} TL</p>
+                <p><strong>Date:</strong> {{ invoice[2].strftime('%d.%m.%Y') }}</p>
+                <p><strong>Vendor:</strong> {{ invoice[3] }}</p>
+            {% endif %}
+        </div>
+        <button onclick="window.print()" style="padding: 10px 20px; background: #0f172a; color: white; border: none; border-radius: 5px; cursor: pointer;">
+            🖨️ Print to PDF
+        </button>
+        <a href="/" class="btn">← Back to Dashboard</a>
+    </div>
+</body>
+</html>
