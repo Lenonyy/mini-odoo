@@ -123,7 +123,7 @@ mini-odoo/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/mini-odoo.git
+git clone https://github.com/Lenonyy/mini-odoo.git
 cd mini-odoo
 
 # 2. Create a virtual environment
@@ -188,5 +188,5 @@ This is a personal learning project, built for portfolio purposes.
 
 ## 👤 Author
 
-**[Your Name]**
-[LinkedIn](#) · [GitHub](#) · [Email](#)
+**[Abdülhamit yayla]**
+[LinkedIn](www.linkedin.com/in/abdülhamityayla) · [GitHub](https://github.com/Lenonyy) · [Email](abdulhamityayla@hotmail.com)
