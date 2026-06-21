@@ -10,9 +10,13 @@ Built from scratch with **Flask + PostgreSQL + vanilla JavaScript** to deeply un
 
 ## 📸 Screenshots
 
-| Dashboard | Sales | CRM Pipeline |
+| Dashboard | Sales | Purchase |
 |---|---|---|
-| _add screenshot_ | _add screenshot_ | _add screenshot_ |
+| ![Dashboard](screenshots/dashboard.jpg) | ![Sales](screenshots/sales.jpg) | ![Purchase](screenshots/purchase.jpg) |
+
+| CRM Pipeline | Inventory | Customers |
+|---|---|---|
+| ![CRM Pipeline](screenshots/crm.jpg) | ![Inventory](screenshots/inventory.jpg) | ![Customers](screenshots/customers.jpg) |
 
 ---
 
