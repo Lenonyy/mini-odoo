@@ -189,4 +189,4 @@ This is a personal learning project, built for portfolio purposes.
 ## 👤 Author
 
 **[Abdülhamit yayla]**
-[LinkedIn](www.linkedin.com/in/abdülhamityayla) · [GitHub](https://github.com/Lenonyy) · [Email](abdulhamityayla@hotmail.com)
+[LinkedIn](https://linkedin.com/in/abdulhamityayla) · [GitHub](https://github.com/Lenonyy) · [Email](mailto:abdulhamityayla@hotmail.com)
